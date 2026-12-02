@@ -1,0 +1,1478 @@
+<!DOCTYPE html>
+<html lang="my">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>ထိုင်းထီတိုက်စက် & Lucky Number</title>
+  <!-- Google Font: Noto Sans Myanmar -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Myanmar:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            myanmar: ['"Noto Sans Myanmar"', 'sans-serif'],
+          },
+          colors: {
+            emeraldDeep: '#042f2e',
+            emeraldRich: '#064e3b',
+            goldRoyal: '#d97706',
+            goldBright: '#f59e0b',
+            goldSoft: '#fde68a',
+            creamCard: '#fffdf7',
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    * {
+      font-family: 'Noto Sans Myanmar', sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+    body {
+      background-color: #022c22;
+      background-image: radial-gradient(circle at top center, #065f46 0%, #022c22 60%, #011c16 100%);
+      min-height: 100vh;
+    }
+    /* Hide scrollbar for clean mobile feel */
+    ::-webkit-scrollbar {
+      width: 4px;
+      height: 4px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(245, 158, 11, 0.35);
+      border-radius: 9999px;
+    }
+    .gold-gradient-text {
+      background: linear-gradient(135deg, #fef08a 0%, #f59e0b 50%, #d97706 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .gold-btn {
+      background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+      box-shadow: 0 6px 20px -4px rgba(245, 158, 11, 0.5);
+    }
+    .gold-btn:active {
+      transform: scale(0.97);
+    }
+    .glass-panel {
+      background: rgba(6, 78, 59, 0.55);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(253, 230, 138, 0.18);
+    }
+    @keyframes popIn {
+      0% { opacity: 0; transform: scale(0.92) translateY(10px); }
+      100% { opacity: 1; transform: scale(1) translateY(0); }
+    }
+    .animate-pop {
+      animation: popIn 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+    @keyframes pulseGlow {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.45); }
+      50% { box-shadow: 0 0 0 10px rgba(245, 158, 11, 0); }
+    }
+    .pulse-gold {
+      animation: pulseGlow 2s infinite;
+    }
+    /* Confetti Canvas Overlay */
+    #confettiCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 60;
+    }
+  </style>
+</head>
+<body class="text-slate-100 antialiased selection:bg-amber-400 selection:text-emerald-950">
+
+  <!-- Confetti Canvas -->
+  <canvas id="confettiCanvas"></canvas>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed top-4 left-1/2 -translate-x-1/2 z-50 hidden max-w-[90vw] px-4 py-2.5 rounded-2xl bg-amber-400 text-emerald-950 font-semibold text-sm shadow-xl border border-amber-200 transition-all duration-300">
+    <span id="toastMsg"></span>
+  </div>
+
+  <!-- Main Mobile App Shell (Centered 480px on Desktop, Full Width on Mobile) -->
+  <div class="mx-auto w-full max-w-[480px] min-h-screen flex flex-col relative bg-emeraldDeep/40 shadow-2xl border-x border-amber-200/10">
+
+    <!-- Top App Header -->
+    <header class="sticky top-0 z-30 bg-emeraldDeep/90 backdrop-blur-md border-b border-amber-300/15 px-4 py-3.5 flex items-center justify-between">
+      <div class="flex items-center gap-2.5">
+        <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-amber-300 via-amber-500 to-amber-700 flex items-center justify-center shadow-lg text-emerald-950 font-extrabold text-lg">
+          ထီ
+        </div>
+        <div>
+          <h1 class="text-base font-extrabold tracking-wide gold-gradient-text leading-tight">ထိုင်းထီတိုက်စက်</h1>
+          <p id="headerDrawDate" class="text-[11px] text-amber-200/80 font-medium">ပေါက်စဉ်ရက်စွဲ: ဖတ်နေသည်...</p>
+        </div>
+      </div>
+      <div id="apiStatusBadge" class="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-emerald-800/80 text-emerald-200 border border-emerald-500/30 flex items-center gap-1.5">
+        <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+        <span>Live</span>
+      </div>
+    </header>
+
+    <!-- Main Scrollable Content -->
+    <main class="flex-1 px-4 pt-4 pb-28 space-y-5">
+
+      <!-- ==================== TAB 1: ထီတိုက်ရန် (CHECKER) ==================== -->
+      <section id="tab-check" class="space-y-4">
+
+        <!-- Input Card -->
+        <div class="bg-creamCard text-emerald-950 rounded-3xl p-5 shadow-xl border-2 border-amber-300/60">
+          <div class="flex items-center justify-between mb-3">
+            <h2 class="text-base font-extrabold text-emerald-900 flex items-center gap-2">
+              <span>🎫</span> ကိုယ့်ထီလက်မှတ် စစ်ဆေးရန်
+            </h2>
+            <span class="text-xs font-semibold text-amber-700 bg-amber-100 px-2.5 py-1 rounded-full">၆ လုံးတွဲ</span>
+          </div>
+
+          <!-- 6-Digit Input -->
+          <div class="relative mb-3">
+            <input
+              id="ticketInput"
+              type="text"
+              inputmode="numeric"
+              maxlength="6"
+              placeholder="ဥပမာ - 123456"
+              autocomplete="off"
+              class="w-full text-center text-3xl font-extrabold tracking-[0.28em] py-4 px-10 rounded-2xl bg-emerald-50/80 border-2 border-emerald-200 focus:border-amber-500 focus:bg-white focus:outline-none text-emerald-950 placeholder:text-emerald-900/25 placeholder:tracking-normal placeholder:text-lg transition-all"
+            />
+            <button
+              id="clearInputBtn"
+              type="button"
+              aria-label="ရှင်းမယ်"
+              class="hidden absolute right-3 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-emerald-200/80 text-emerald-800 hover:bg-emerald-300 flex items-center justify-center font-bold text-sm"
+            >
+              ✕
+            </button>
+          </div>
+
+          <!-- Quick Demo Chips -->
+          <div class="mb-4">
+            <p class="text-[11px] text-emerald-800/70 mb-1.5 font-medium">အမြန်စမ်းကြည့်ရန် (Demo):</p>
+            <div id="demoChips" class="flex flex-wrap gap-1.5">
+              <!-- Populated dynamically from current draw data -->
+            </div>
+          </div>
+
+          <!-- Check Button -->
+          <button
+            id="checkTicketBtn"
+            type="button"
+            class="w-full py-3.5 rounded-2xl gold-btn text-emerald-950 font-extrabold text-base tracking-wide flex items-center justify-center gap-2 transition-transform"
+          >
+            <span>🔍</span>
+            <span>ထီတိုက်မယ်</span>
+          </button>
+        </div>
+
+        <!-- Result Card Container (Hidden until checked) -->
+        <div id="resultContainer" class="hidden animate-pop">
+          <div id="resultCard" class="rounded-3xl p-5 shadow-2xl border-2 relative overflow-hidden">
+            <!-- Decorative Glow -->
+            <div class="absolute -top-10 -right-10 w-32 h-32 rounded-full bg-amber-300/20 blur-2xl pointer-events-none"></div>
+
+            <!-- Top Row: Badge & Date -->
+            <div class="flex items-center justify-between mb-3 relative z-10">
+              <span id="resultBadge" class="px-3 py-1 rounded-full text-xs font-extrabold tracking-wide"></span>
+              <span id="resultDateLabel" class="text-[11px] font-semibold opacity-80"></span>
+            </div>
+
+            <!-- Checked Number -->
+            <div class="text-center py-3 my-2 rounded-2xl bg-black/15 backdrop-blur-sm border border-white/15 relative z-10">
+              <p class="text-[11px] uppercase tracking-wider opacity-80 mb-1">စစ်ဆေးသော ထီနံပါတ်</p>
+              <p id="resultNumberDisplay" class="text-4xl font-extrabold tracking-[0.22em]"></p>
+            </div>
+
+            <!-- Prize Breakdown (Shown if Won) -->
+            <div id="prizeBreakdown" class="hidden my-3 space-y-2 relative z-10">
+              <div id="prizeList" class="space-y-1.5"></div>
+              <div class="pt-2 border-t border-white/20 flex items-center justify-between">
+                <span class="text-xs font-bold opacity-90">စုစုပေါင်း ဆုငွေ</span>
+                <span id="totalPrizeDisplay" class="text-xl font-extrabold text-amber-300"></span>
+              </div>
+            </div>
+
+            <!-- Randomized Burmese Message -->
+            <div class="mt-3 p-4 rounded-2xl bg-white/10 border border-white/15 relative z-10">
+              <p id="resultMessage" class="text-sm leading-relaxed font-semibold text-center"></p>
+            </div>
+
+            <!-- Action Buttons (Save PNG & Copy Text) -->
+            <div class="grid grid-cols-2 gap-2.5 mt-4 relative z-10">
+              <button
+                id="saveResultCardBtn"
+                type="button"
+                class="py-3 px-3 rounded-2xl bg-white text-emerald-950 font-bold text-xs flex items-center justify-center gap-1.5 shadow-md active:scale-95 transition-transform"
+              >
+                <span>📸</span>
+                <span>ပုံအဖြစ်သိမ်းမယ်</span>
+              </button>
+              <button
+                id="copyResultTextBtn"
+                type="button"
+                class="py-3 px-3 rounded-2xl bg-black/25 hover:bg-black/35 text-white border border-white/20 font-bold text-xs flex items-center justify-center gap-1.5 active:scale-95 transition-transform"
+              >
+                <span>📋</span>
+                <span>စာသားကူးမယ်</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Recent Checked History -->
+        <div id="historySection" class="hidden glass-panel rounded-3xl p-4">
+          <div class="flex items-center justify-between mb-2.5">
+            <h3 class="text-xs font-bold text-amber-200 flex items-center gap-1.5">
+              <span>🕒</span> စစ်ပြီးခဲ့သော ဂဏန်းများ
+            </h3>
+            <button id="clearHistoryBtn" type="button" class="text-[11px] text-emerald-200/70 hover:text-amber-300 underline">
+              ရှင်းမယ်
+            </button>
+          </div>
+          <div id="historyList" class="space-y-2"></div>
+        </div>
+
+      </section>
+
+      <!-- ==================== TAB 2: ပေါက်စဉ် (RESULTS) ==================== -->
+      <section id="tab-results" class="hidden space-y-4">
+
+        <!-- Results Header Controls -->
+        <div class="glass-panel rounded-3xl p-4 flex flex-col gap-3">
+          <div class="flex items-center justify-between">
+            <div>
+              <p class="text-[11px] text-amber-200/80 font-medium">ထိုင်းအစိုးရထီ တရားဝင်ပေါက်စဉ်</p>
+              <h2 id="resultsBoardDate" class="text-base font-extrabold text-white">ရက်စွဲဖတ်နေသည်...</h2>
+            </div>
+            <span id="dataSourceTag" class="text-[10px] px-2.5 py-1 rounded-full bg-amber-400/20 text-amber-200 border border-amber-300/30 font-semibold">
+              API Data
+            </span>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <button
+              id="refreshApiBtn"
+              type="button"
+              class="py-2.5 px-3 rounded-2xl bg-emerald-700/80 hover:bg-emerald-700 text-white font-bold text-xs flex items-center justify-center gap-1.5 border border-emerald-400/30 active:scale-95 transition"
+            >
+              <span>🔄</span>
+              <span>Live Update ဆွဲမယ်</span>
+            </button>
+            <button
+              id="openAdminModalBtn"
+              type="button"
+              class="py-2.5 px-3 rounded-2xl bg-amber-500/20 hover:bg-amber-500/30 text-amber-200 font-bold text-xs flex items-center justify-center gap-1.5 border border-amber-400/40 active:scale-95 transition"
+            >
+              <span>✏️</span>
+              <span>ပေါက်စဉ်ပြင်ရန်</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- 1st Prize Highlight Card -->
+        <div class="bg-gradient-to-br from-amber-300 via-amber-400 to-amber-600 text-emerald-950 rounded-3xl p-5 shadow-xl text-center relative overflow-hidden">
+          <p class="text-xs font-extrabold uppercase tracking-wider text-emerald-950/80">🏆 ပထမဆု (၆,၀၀၀,၀၀၀ ဘတ်)</p>
+          <p id="resFirstPrize" class="text-4xl sm:text-5xl font-extrabold tracking-[0.2em] my-2 text-emerald-950">------</p>
+          <div class="mt-3 pt-3 border-t border-emerald-950/15">
+            <p class="text-[11px] font-bold text-emerald-950/75 mb-1">ပထမဆုအနီးစပ်ဆုံး (၁၀၀,၀၀၀ ဘတ်)</p>
+            <div id="resAdjacentPrizes" class="flex justify-center gap-3 text-sm font-extrabold"></div>
+          </div>
+        </div>
+
+        <!-- Front 3, Back 3, Back 2 Grid -->
+        <div class="grid grid-cols-2 gap-3">
+          <div class="bg-creamCard text-emerald-950 rounded-2xl p-4 shadow-md text-center border border-amber-200">
+            <p class="text-[11px] font-bold text-emerald-800">ရှေ့ ၃ လုံး</p>
+            <p class="text-[10px] text-amber-700 font-semibold mb-1.5">၄,၀၀၀ ဘတ်</p>
+            <div id="resFront3" class="flex justify-center gap-2 text-xl font-extrabold text-emerald-950 tracking-wider"></div>
+          </div>
+          <div class="bg-creamCard text-emerald-950 rounded-2xl p-4 shadow-md text-center border border-amber-200">
+            <p class="text-[11px] font-bold text-emerald-800">နောက် ၃ လုံး</p>
+            <p class="text-[10px] text-amber-700 font-semibold mb-1.5">၄,၀၀၀ ဘတ်</p>
+            <div id="resBack3" class="flex justify-center gap-2 text-xl font-extrabold text-emerald-950 tracking-wider"></div>
+          </div>
+        </div>
+
+        <!-- Back 2 Highlight -->
+        <div class="bg-creamCard text-emerald-950 rounded-2xl p-4 shadow-md flex items-center justify-between border-2 border-amber-400">
+          <div>
+            <p class="text-sm font-extrabold text-emerald-900">နောက် ၂ လုံးပေါက်</p>
+            <p class="text-xs text-amber-700 font-semibold">ဆုငွေ - ၂,၀၀၀ ဘတ်</p>
+          </div>
+          <div id="resBack2" class="text-3xl font-extrabold tracking-widest text-amber-600 bg-amber-50 px-5 py-2 rounded-2xl border border-amber-200">
+            --
+          </div>
+        </div>
+
+        <!-- Collapsible Accordions for 2nd - 5th Prizes -->
+        <div class="space-y-2.5" id="otherPrizesAccordion">
+          <!-- Dynamically generated -->
+        </div>
+
+      </section>
+
+      <!-- ==================== TAB 3: LUCKY NUMBER ==================== -->
+      <section id="tab-lucky" class="hidden space-y-4">
+
+        <!-- Next Draw Countdown Card -->
+        <div class="glass-panel rounded-3xl p-4 text-center">
+          <p class="text-xs font-bold text-amber-200 mb-1">⏳ နောက်တစ်ကြိမ် ထိုင်းထီထွက်မည့်ရက်</p>
+          <p id="nextDrawDateLabel" class="text-sm font-extrabold text-white mb-3">--</p>
+          <div class="grid grid-cols-4 gap-2">
+            <div class="bg-emeraldDeep/80 rounded-2xl py-2.5 border border-amber-300/20">
+              <div id="cdDays" class="text-xl font-extrabold text-amber-300">00</div>
+              <div class="text-[10px] text-emerald-200/80">ရက်</div>
+            </div>
+            <div class="bg-emeraldDeep/80 rounded-2xl py-2.5 border border-amber-300/20">
+              <div id="cdHours" class="text-xl font-extrabold text-amber-300">00</div>
+              <div class="text-[10px] text-emerald-200/80">နာရီ</div>
+            </div>
+            <div class="bg-emeraldDeep/80 rounded-2xl py-2.5 border border-amber-300/20">
+              <div id="cdMins" class="text-xl font-extrabold text-amber-300">00</div>
+              <div class="text-[10px] text-emerald-200/80">မိနစ်</div>
+            </div>
+            <div class="bg-emeraldDeep/80 rounded-2xl py-2.5 border border-amber-300/20">
+              <div id="cdSecs" class="text-xl font-extrabold text-amber-300">00</div>
+              <div class="text-[10px] text-emerald-200/80">စက္ကန့်</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Lucky Number Generator Form -->
+        <div class="bg-creamCard text-emerald-950 rounded-3xl p-5 shadow-xl border-2 border-amber-300/60 space-y-3.5">
+          <h2 class="text-base font-extrabold text-emerald-900 flex items-center gap-2">
+            <span>✨</span> ဒီတစ်ပတ် ကံကောင်းဂဏန်း တွက်ရန်
+          </h2>
+
+          <div>
+            <label for="luckyNameInput" class="block text-xs font-bold text-emerald-900 mb-1">နာမည် (ထည့်လိုကထည့်ပါ)</label>
+            <input
+              id="luckyNameInput"
+              type="text"
+              maxlength="24"
+              placeholder="ဥပမာ - မောင်မောင် / မမ"
+              class="w-full px-4 py-3 rounded-2xl bg-emerald-50 border border-emerald-200 focus:border-amber-500 focus:bg-white focus:outline-none text-sm font-semibold text-emerald-950"
+            />
+          </div>
+
+          <div>
+            <label for="birthDaySelect" class="block text-xs font-bold text-emerald-900 mb-1">မွေးနံရွေးရန်</label>
+            <select
+              id="birthDaySelect"
+              class="w-full px-4 py-3 rounded-2xl bg-emerald-50 border border-emerald-200 focus:border-amber-500 focus:bg-white focus:outline-none text-sm font-semibold text-emerald-950"
+            >
+              <option value="random">🎲 ကျပန်းရွေးမယ် (Random)</option>
+              <option value="sunday">☀️ တနင်္ဂနွေသားသမီး</option>
+              <option value="monday">🌙 တနင်္လာသားသမီး</option>
+              <option value="tuesday">🔥 အင်္ဂါသားသမီး</option>
+              <option value="wednesday">🌿 ဗုဒ္ဓဟူးသားသမီး</option>
+              <option value="thursday">⚡ ကြာသပတေးသားသမီး</option>
+              <option value="friday">💎 သောကြာသားသမီး</option>
+              <option value="saturday">🪐 စနေသားသမီး</option>
+            </select>
+          </div>
+
+          <button
+            id="generateLuckyBtn"
+            type="button"
+            class="w-full py-3.5 rounded-2xl gold-btn pulse-gold text-emerald-950 font-extrabold text-base flex items-center justify-center gap-2 transition-transform"
+          >
+            <span>🍀</span>
+            <span>ကံကောင်းဂဏန်း ထုတ်မယ်</span>
+          </button>
+        </div>
+
+        <!-- Lucky Result Display Card -->
+        <div id="luckyResultCard" class="hidden animate-pop rounded-3xl p-5 bg-gradient-to-br from-emerald-900 via-emerald-950 to-slate-950 border-2 border-amber-400/70 shadow-2xl space-y-4">
+          <div class="flex items-center justify-between">
+            <span class="px-3 py-1 rounded-full bg-amber-400/20 text-amber-300 border border-amber-300/30 text-xs font-bold">
+              ✨ Lucky Number
+            </span>
+            <span id="luckyOwnerLabel" class="text-xs font-semibold text-emerald-200"></span>
+          </div>
+
+          <!-- 6 Digit Slot -->
+          <div class="text-center py-4 rounded-2xl bg-black/30 border border-amber-300/25">
+            <p class="text-[11px] text-amber-200/80 font-semibold mb-1">၆ လုံးတွဲ ကံကောင်းဂဏန်း</p>
+            <p id="lucky6Display" class="text-4xl font-extrabold tracking-[0.22em] text-amber-300">------</p>
+          </div>
+
+          <!-- 3 Digit & 2 Digit -->
+          <div class="grid grid-cols-2 gap-3">
+            <div class="text-center py-3 rounded-2xl bg-emerald-800/40 border border-emerald-500/30">
+              <p class="text-[11px] text-emerald-200/80 font-semibold">၃ လုံးတွဲ</p>
+              <p id="lucky3Display" class="text-2xl font-extrabold tracking-[0.2em] text-white mt-0.5">---</p>
+            </div>
+            <div class="text-center py-3 rounded-2xl bg-emerald-800/40 border border-emerald-500/30">
+              <p class="text-[11px] text-emerald-200/80 font-semibold">၂ လုံးတွဲ</p>
+              <p id="lucky2Display" class="text-2xl font-extrabold tracking-[0.2em] text-white mt-0.5">--</p>
+            </div>
+          </div>
+
+          <!-- Lucky Vibe Tip -->
+          <div class="p-3.5 rounded-2xl bg-amber-400/10 border border-amber-300/25 text-center space-y-1">
+            <p id="luckyColorTip" class="text-xs font-bold text-amber-300"></p>
+            <p id="luckyMottoTip" class="text-xs text-emerald-100 leading-relaxed"></p>
+          </div>
+
+          <!-- Save Lucky Card Button -->
+          <button
+            id="saveLuckyCardBtn"
+            type="button"
+            class="w-full py-3 rounded-2xl bg-white text-emerald-950 font-extrabold text-sm flex items-center justify-center gap-2 shadow-lg active:scale-95 transition-transform"
+          >
+            <span>📸</span>
+            <span>Lucky Card သိမ်းမယ် (FB/TikTok)</span>
+          </button>
+        </div>
+
+      </section>
+
+      <!-- Subtle Compliance Footer Disclaimer -->
+      <footer class="pt-4 pb-2 text-center">
+        <p class="text-[11px] text-emerald-200/60 leading-relaxed px-2">
+          တရားဝင် ထိုင်းအစိုးရထီ ပေါက်စဉ်စစ်ဆေးရန်နှင့် ဖျော်ဖြေရေးအတွက်သာ ဖြစ်ပါသည်
+        </p>
+      </footer>
+
+    </main>
+
+    <!-- Fixed Bottom Navigation Bar -->
+    <nav class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[480px] z-40 bg-emeraldDeep/95 backdrop-blur-lg border-t border-amber-300/20 px-3 py-2">
+      <div class="grid grid-cols-3 gap-1.5">
+        <button
+          data-tab="check"
+          type="button"
+          class="nav-btn flex flex-col items-center justify-center py-2 rounded-2xl text-amber-300 bg-amber-400/15 font-bold transition-all"
+        >
+          <span class="text-xl leading-none mb-1">🎫</span>
+          <span class="text-[11px]">ထီတိုက်ရန်</span>
+        </button>
+        <button
+          data-tab="results"
+          type="button"
+          class="nav-btn flex flex-col items-center justify-center py-2 rounded-2xl text-emerald-200/70 hover:text-white font-semibold transition-all"
+        >
+          <span class="text-xl leading-none mb-1">📋</span>
+          <span class="text-[11px]">ပေါက်စဉ်</span>
+        </button>
+        <button
+          data-tab="lucky"
+          type="button"
+          class="nav-btn flex flex-col items-center justify-center py-2 rounded-2xl text-emerald-200/70 hover:text-white font-semibold transition-all"
+        >
+          <span class="text-xl leading-none mb-1">🍀</span>
+          <span class="text-[11px]">Lucky Number</span>
+        </button>
+      </div>
+    </nav>
+
+  </div>
+
+  <!-- ==================== ADMIN / MANUAL UPDATE MODAL ==================== -->
+  <div id="adminModal" class="fixed inset-0 z-50 hidden bg-black/75 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="w-full max-w-[460px] bg-creamCard text-emerald-950 rounded-t-3xl sm:rounded-3xl p-5 max-h-[88vh] overflow-y-auto shadow-2xl border-t-4 sm:border-2 border-amber-400 animate-pop">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-base font-extrabold text-emerald-950">✏️ ပေါက်စဉ် ကိုယ်တိုင်ပြင်ရန်</h3>
+        <button id="closeAdminModalBtn" type="button" class="w-8 h-8 rounded-full bg-emerald-100 text-emerald-900 font-bold flex items-center justify-center">✕</button>
+      </div>
+
+      <form id="adminForm" class="space-y-3 text-sm">
+        <div>
+          <label class="block text-xs font-bold text-emerald-900 mb-1">ထီထွက်ရက်စွဲ</label>
+          <input id="editDate" type="text" required placeholder="ဥပမာ - ၁၆ နိုဝင်ဘာ ၂၀၂၆" class="w-full px-3.5 py-2.5 rounded-xl bg-emerald-50 border border-emerald-200 font-semibold" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-emerald-900 mb-1">ပထမဆု (၆ လုံး)</label>
+          <input id="editFirst" type="text" inputmode="numeric" maxlength="6" required placeholder="123456" class="w-full px-3.5 py-2.5 rounded-xl bg-emerald-50 border border-emerald-200 font-bold tracking-widest" />
+        </div>
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="block text-xs font-bold text-emerald-900 mb-1">ရှေ့ ၃ လုံး (ကော်မာခံပါ)</label>
+            <input id="editFront3" type="text" required placeholder="111, 222" class="w-full px-3.5 py-2.5 rounded-xl bg-emerald-50 border border-emerald-200 font-semibold" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-emerald-900 mb-1">နောက် ၃ လုံး (ကော်မာခံပါ)</label>
+            <input id="editBack3" type="text" required placeholder="333, 444" class="w-full px-3.5 py-2.5 rounded-xl bg-emerald-50 border border-emerald-200 font-semibold" />
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="block text-xs font-bold text-emerald-900 mb-1">နောက် ၂ လုံး</label>
+            <input id="editBack2" type="text" inputmode="numeric" maxlength="2" required placeholder="88" class="w-full px-3.5 py-2.5 rounded-xl bg-emerald-50 border border-emerald-200 font-bold tracking-widest" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-emerald-900 mb-1">အနီးစပ်ဆုံး (ကော်မာခံပါ)</label>
+            <input id="editAdjacent" type="text" placeholder="အလိုအလျောက်တွက်မည်" class="w-full px-3.5 py-2.5 rounded-xl bg-emerald-50 border border-emerald-200 font-semibold" />
+          </div>
+        </div>
+
+        <div class="pt-2 flex gap-2">
+          <button type="submit" class="flex-1 py-3 rounded-2xl gold-btn text-emerald-950 font-extrabold text-sm">
+            💾 သိမ်းမယ်
+          </button>
+          <button id="resetToApiBtn" type="button" class="px-4 py-3 rounded-2xl bg-emerald-100 text-emerald-900 font-bold text-xs">
+            API ပြန်ဆွဲမယ်
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Hidden Export Canvas for Generating Shareable PNG Cards -->
+  <canvas id="exportCanvas" width="900" height="1200" class="hidden"></canvas>
+
+  <script>
+    // =========================================================================
+    // 1. FALLBACK LOTTERY DATA (Offline / API Backup)
+    // =========================================================================
+    const FALLBACK_LOTTO = {
+      date: '၁ ဒီဇင်ဘာ ၂၀၂၆',
+      source: 'Fallback',
+      prizes: {
+        first: ['852491'],
+        adjacent: ['852490', '852492'],
+        front3: ['419', '703'],
+        back3: ['285', '614'],
+        back2: ['59'],
+        second: ['194820', '382910', '640192', '775231', '908415'],
+        third: ['048291', '129384', '284756', '391028', '456712', '582910', '619283', '738492', '849201', '950123'],
+        fourth: ['019283', '112233', '223344', '334455', '445566', '556677', '667788', '778899', '889900', '990011'],
+        fifth: ['098765', '187654', '276543', '365432', '454321', '543210', '632109', '721098', '810987', '909876']
+      }
+    };
+
+    const PRIZE_AMOUNTS = {
+      first: { label: 'ပထမဆု', reward: 6000000 },
+      adjacent: { label: 'ပထမဆုအနီးစပ်ဆုံး', reward: 100000 },
+      second: { label: 'ဒုတိယဆု', reward: 200000 },
+      third: { label: 'တတိယဆု', reward: 80000 },
+      fourth: { label: 'စတုတ္ထဆု', reward: 40000 },
+      fifth: { label: 'ပဉ္စမဆု', reward: 20000 },
+      front3: { label: 'ရှေ့ ၃ လုံး', reward: 4000 },
+      back3: { label: 'နောက် ၃ လုံး', reward: 4000 },
+      back2: { label: 'နောက် ၂ လုံး', reward: 2000 }
+    };
+
+    // =========================================================================
+    // 2. RANDOMIZED BURMESE MESSAGE BANKS (20 Win + 20 Lose, No Immediate Repeat)
+    // =========================================================================
+    const WIN_MESSAGES = [
+      '🎉 ဝိုး! ထီပေါက်သွားပြီဗျို့! ဒီနေ့တော့ ကံဇာတာတွေ အတက်ဆုံးနေ့ပဲ၊ သူငယ်ချင်းတွေကို မုန့်ကျွေးဖို့ မမေ့နဲ့နော်!',
+      '🥳 ဂုဏ်ယူပါတယ်! ကိုယ့်ရဲ့ကံကောင်းမှုက ဒီတစ်ပတ်မှာ တကယ်အလုပ်လုပ်သွားပြီ၊ ကိုယ့်ကိုယ်ကိုယ် ကောင်းကောင်းဆုချလိုက်ပါဦး!',
+      '✨ ဟေး! ပေါက်သွားပြီဟေ့! မိသားစုနဲ့အတူ ပျော်ပျော်ပါးပါး ညစာကောင်းကောင်းလေး စားလိုက်တော့နော်!',
+      '🏆 ကံကောင်းခြင်းတွေ တံခါးလာခေါက်ပြီ! ထီလက်မှတ်လေးကို သေချာသိမ်းထားပြီး ဆုငွေထုတ်ဖို့ ပြင်ဆင်လိုက်တော့!',
+      '🎊 ဘယ်လိုတောင် ကံကောင်းတာလဲ! ဒီနေ့တော့ အပြုံးတွေ မရပ်နိုင်တော့ဘူး၊ ဂုဏ်ယူပါတယ်ဗျာ!',
+      '💰 ပိုက်ဆံအိတ်ထဲ ငွေဝင်ဖို့ အချိန်တန်ပြီ! ထီပေါက်တဲ့အပျော်လေးကို Story တင်ပြီး ကြွားလိုက်ဦးနော်!',
+      '🌟 ဝါး... တကယ်ကြီး ပေါက်သွားတာပဲ! ကိုယ့်ရဲ့ကံကောင်းမှုလေး သူငယ်ချင်းတွေဆီပါ ကူးစက်ပါစေ!',
+      '🎁 လက်ဆောင်ကြီးကြီး ရလိုက်သလိုပါပဲ! ဒီတစ်ပတ်တော့ ကိုယ်လိုချင်တာလေး ဝယ်ဖို့ အခွင့်အရေးရပြီနော်!',
+      '🍀 ကံကောင်းတဲ့ကြယ်လေး ကိုယ့်ဘက်မှာ လင်းနေပြီ! နောက်တစ်ကြိမ်တွေမှာလည်း ဒီထက်မက ပေါက်ပါစေ!',
+      '🥂 ချီးယားစ်! ထီပေါက်တဲ့အတွက် အထူးဂုဏ်ယူပါတယ်၊ ဒီညတော့ အိပ်မက်လှလှ မက်တော့မှာ သေချာတယ်!',
+      '🔥 မိုက်တယ်ဗျို့! ဂဏန်းရွေးတာ တကယ်တိကျတာပဲ၊ နောက်တစ်ခါကျ ဂဏန်းလေး ဝေမျှပေးဦးနော်!',
+      '💎 ရွှေတွေငွေတွေ ဝင်လာပြီ! ကိုယ့်ရဲ့စိတ်ကောင်းနှလုံးကောင်းကြောင့် ကံကောင်းမှုတွေ ပြန်ရောက်လာတာပါ!',
+      '🎈 ပျော်လိုက်တာဗျာ! ထီပေါက်တဲ့သတင်းကောင်းလေးကို ချစ်ရသူတွေဆီ အမြန်ဆုံး ပြောပြလိုက်တော့နော်!',
+      '👑 ဒီနေ့ရဲ့ ကံအကောင်းဆုံးသူကတော့ ခင်ဗျားပါပဲ! ဆုငွေလေးနဲ့ ပျော်ရွှင်စရာတွေ အများကြီး ဖန်တီးနိုင်ပါစေ!',
+      '🌈 မိုးတွေရွာပြီးရင် သက်တံ့ပေါ်သလိုပဲ၊ ဒီနေ့တော့ ကိုယ့်အတွက် ကံကောင်းတဲ့ သက်တံ့ကြီး ပေါ်လာပြီ!',
+      '🎯 တည့်တည့်ကြီး ထိသွားပြီ! စိတ်ထဲကမှန်းထားတဲ့အတိုင်း ဖြစ်လာတဲ့အတွက် အရမ်းဂုဏ်ယူပါတယ်!',
+      '🎶 ပျော်ရွှင်မှုတွေ ပြည့်လျှံသွားပြီ! ဒီနေ့တော့ စိတ်ကြိုက်သာ ပျော်လိုက်တော့နော်၊ ဂုဏ်ယူပါတယ်!',
+      '🌻 မျက်နှာလေး ပြုံးပန်းဝေသွားပြီမလား! ထီပေါက်တဲ့အတွက် လှိုက်လှိုက်လှဲလှဲ ဂုဏ်ယူပါတယ်!',
+      '🚀 ကံဇာတာတွေ ဒုံးပျံလို ထိုးတက်သွားပြီ! ဒီပျော်ရွှင်မှုလေး တစ်လလုံး ဆက်ရှိနေပါစေနော်!',
+      '💖 ဂုဏ်ယူပါတယ်ဗျာ! ကံကောင်းခြင်းတွေက ကိုယ့်ဆီ အမြဲတမ်း လာနေပါစေလို့ ဆုတောင်းပေးလိုက်ပါတယ်!'
+    ];
+
+    const LOSE_MESSAGES = [
+      '😊 ဒီတစ်ကြိမ်တော့ ကံလေးက ခဏပုန်းနေတာပါ! နောက်တစ်ပတ် ပထမဆု ၆ သန်းအတွက် ကံတွေ စုထားပေးတာ ဖြစ်မယ်!',
+      '💪 စိတ်မညစ်ပါနဲ့နော်! ထီမပေါက်ပေမယ့် ကိုယ့်ရဲ့အပြုံးလေးက ဘတ် ၆ သန်းထက် ပိုတန်ဖိုးရှိပါတယ်၊ နောက်တစ်ခါ ထပ်ကံစမ်းမယ်!',
+      '🍀 ဒီတစ်ခေါက်တော့ ကပ်လွဲသွားတယ်လို့ပဲ သဘောထားလိုက်ပါ! နောက်တစ်ကြိမ်ကျရင် ကိုယ့်အလှည့် ရောက်လာမှာ သေချာတယ်!',
+      '😄 ဟဲဟဲ... ဒီတစ်ပတ်တော့ နိုင်ငံတော်ကို ကူညီလှူဒါန်းလိုက်တယ်လို့ မှတ်လိုက်နော်! နောက်တစ်ပတ်ကျ ပြန်ယူမယ်!',
+      '🌟 ကံကောင်းခြင်းဆိုတာ စောင့်တတ်သူတွေဆီ ပိုကြီးကြီးမားမား ရောက်လာတတ်တယ်တဲ့! နောက်တစ်ကြိမ် မလျှော့နဲ့နော်!',
+      '☕ စိတ်အေးအေးထားပြီး ကော်ဖီလေးတစ်ခွက် သောက်လိုက်ပါဦး! နောက်တစ်ကြိမ် Lucky Number လေးနဲ့ ပြန်လာစမ်းကြမယ်!',
+      '🌈 ဒီနေ့ မပေါက်လည်း ဘာမှမဖြစ်ပါဘူး၊ ကျန်းမာပျော်ရွှင်နေတာက အကြီးဆုံးဆုလာဘ်ပါပဲ! နောက်တစ်ခါ ထပ်ကြိုးစားမယ်!',
+      '😉 ပထမဆုကြီးက ကိုယ့်ကို စောင့်နေလို့ ဆုသေးသေးလေးတွေ မပေးသေးတာ နေမှာပါ! နောက်တစ်ပတ် ပြန်တွေ့မယ်!',
+      '🎯 ဒီတစ်ခါတော့ အစမ်းလေ့ကျင့်လိုက်တာပါ! နောက်တစ်ကြိမ်ကျရင်တော့ တည့်တည့်ကြီး ပစ်မှတ်ထိအောင် စမ်းကြမယ်!',
+      '🌻 မပေါက်လို့ မျက်နှာမညှိုးနဲ့နော်! ကံဆိုတာ လှည့်ပတ်နေတာမို့ နောက်တစ်ကြိမ်မှာ ကိုယ့်ဘက် လှည့်လာတော့မှာပါ!',
+      '🚀 ဒီတစ်ကြိမ် လွဲသွားတာက နောက်တစ်ကြိမ် ပိုမြင့်မြင့်ခုန်ဖို့ အားယူနေတာပါ! စိတ်ဓာတ်မကျနဲ့နော်!',
+      '🎈 ဘာပဲဖြစ်ဖြစ် မျှော်လင့်ချက်လေးနဲ့ စောင့်ရတာကိုက ပျော်စရာတစ်မျိုးပါပဲ! နောက်တစ်ပတ် ပြန်ကံစမ်းကြမယ်!',
+      '💖 ထီမပေါက်ပေမယ့် ကိုယ့်ဘဝထဲမှာ ကံကောင်းစရာလေးတွေ အများကြီး ရှိနေပါသေးတယ်! ပြုံးထားနော်!',
+      '😎 ကံကောင်းဖို့ဆိုတာ စိတ်ချမ်းသာနေမှ ရတာတဲ့! ဒီနေ့ ပျော်ပျော်နေလိုက်၊ နောက်တစ်ကြိမ် ပေါက်ဖို့ အလားအလာများတယ်!',
+      '🌙 ဒီတစ်ပတ်တော့ အိပ်မက်လေး နည်းနည်းလွဲသွားတယ်ထင်တယ်! နောက်တစ်ကြိမ် အိပ်မက်ကောင်းကောင်း မက်ပါစေ!',
+      '🔥 မလျှော့တမ်း ကြိုးစားသူတွေပဲ နောက်ဆုံးမှာ အောင်ပွဲခံရတာပါ! နောက်တစ်ကြိမ် ထီထွက်ရက်မှာ ပြန်ဆုံမယ်!',
+      '🎁 ဆုကြီးကြီး ပေါက်ခါနီးရင် ဒီလိုပဲ ခဏစောင့်ရတတ်တယ်တဲ့! နောက်တစ်ပတ်ကျ ပျော်ရတော့မှာပါ!',
+      '🦋 စိတ်ပေါ့ပေါ့ပါးပါးသာ ထားလိုက်ပါ! မနက်ဖြန်ကစပြီး ကံကောင်းခြင်းအသစ်တွေ စတင်လာပါလိမ့်မယ်!',
+      '🎵 မပေါက်လည်း ဘာဖြစ်လဲ၊ သီချင်းလေးနားထောင်ပြီး စိတ်ပြေလက်ပျောက် နေလိုက်ဦး! နောက်တစ်ကြိမ် ပြန်လာခဲ့မယ်!',
+      '✨ ဒီတစ်ကြိမ်တော့ သူများတွေ ပျော်ပါစေဦး! နောက်တစ်ကြိမ်ကျရင်တော့ ကိုယ့်အလှည့်ပဲနော်!'
+    ];
+
+    // =========================================================================
+    // 3. LUCKY VIBES & TIPS
+    // =========================================================================
+    const LUCKY_TIPS = [
+      { color: '💛 ရွှေဝါရောင် / အဝါနု', motto: 'စိတ်ကြည်လင်ပြီး အပြုံးလေးနဲ့ စတင်ရင် ကံကောင်းခြင်းတွေ ဝင်လာမယ်။' },
+      { color: '💚 မြစိမ်းရောင် / အစိမ်းနု', motto: 'မနက်ခင်းမှာ မေတ္တာပို့ပြီး ကံစမ်းရင် လာဘ်လာဘ ပွင့်လန်းမယ်။' },
+      { color: '💙 အပြာနုရောင် / ကောင်းကင်ပြာ', motto: 'စိတ်အေးချမ်းသာစွာ ဆုံးဖြတ်ရင် မှန်းထားတဲ့အတိုင်း ဖြစ်လာမယ်။' },
+      { color: '🤍 အဖြူရောင် / ငွေရောင်', motto: 'မထင်မှတ်ထားတဲ့နေရာကနေ သတင်းကောင်းလေး ရောက်လာတတ်တယ်။' },
+      { color: '🧡 လိမ္မော်ရောင် / ပန်းနုရောင်', motto: 'သူငယ်ချင်းကောင်းတွေနဲ့ တိုင်ပင်ရင် ကံကောင်းတဲ့ဂဏန်း တွေ့မယ်။' },
+      { color: '💜 ခရမ်းနုရောင် / ပတ္တမြားရောင်', motto: 'ကိုယ့်ရဲ့ပထမဆုံး စိတ်ထဲပေါ်လာတဲ့ ဂဏန်းကို ယုံကြည်လိုက်ပါ။' }
+    ];
+
+    const DAY_LABELS = {
+      random: 'ကျပန်းကံစမ်းသူ',
+      sunday: 'တနင်္ဂနွေသားသမီး',
+      monday: 'တနင်္လာသားသမီး',
+      tuesday: 'အင်္ဂါသားသမီး',
+      wednesday: 'ဗုဒ္ဓဟူးသားသမီး',
+      thursday: 'ကြာသပတေးသားသမီး',
+      friday: 'သောကြာသားသမီး',
+      saturday: 'စနေသားသမီး'
+    };
+
+    // =========================================================================
+    // 4. APPLICATION STATE
+    // =========================================================================
+    let currentLotto = JSON.parse(JSON.stringify(FALLBACK_LOTTO));
+    let lastWinMsgIdx = -1;
+    let lastLoseMsgIdx = -1;
+    let lastCheckedResult = null;
+    let lastLuckyResult = null;
+    let checkHistory = [];
+
+    const STORAGE_KEY = 'thai_lotto_manual_override_v1';
+
+    // =========================================================================
+    // 5. UTILITY FUNCTIONS
+    // =========================================================================
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      const toastMsg = document.getElementById('toastMsg');
+      toastMsg.textContent = msg;
+      toast.classList.remove('hidden');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => {
+        toast.classList.add('hidden');
+      }, 2600);
+    }
+
+    function formatBaht(num) {
+      return Number(num).toLocaleString('en-US') + ' ဘတ်';
+    }
+
+    function pickRandomNoRepeat(arr, lastIdx) {
+      let idx = Math.floor(Math.random() * arr.length);
+      if (arr.length > 1 && idx === lastIdx) {
+        idx = (idx + 1) % arr.length;
+      }
+      return { idx, text: arr[idx] };
+    }
+
+    function computeAdjacent(firstStr) {
+      if (!firstStr || firstStr.length !== 6 || isNaN(firstStr)) return [];
+      const n = parseInt(firstStr, 10);
+      const prev = String((n - 1 + 1000000) % 1000000).padStart(6, '0');
+      const next = String((n + 1) % 1000000).padStart(6, '0');
+      return [prev, next];
+    }
+
+    // =========================================================================
+    // 6. FETCH LIVE API OR LOAD LOCAL STORAGE OVERRIDE
+    // =========================================================================
+    async function loadLotteryData(forceApi = false) {
+      const badge = document.getElementById('apiStatusBadge');
+
+      if (!forceApi) {
+        try {
+          const saved = localStorage.getItem(STORAGE_KEY);
+          if (saved) {
+            currentLotto = JSON.parse(saved);
+            renderAllData();
+            badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-amber-400"></span><span>Manual</span>`;
+            return;
+          }
+        } catch (e) {
+          console.warn('localStorage read error:', e);
+        }
+      }
+
+      badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-amber-300 animate-ping"></span><span>Loading</span>`;
+
+      try {
+        const controller = new AbortController();
+        const timeoutId = setTimeout(() => controller.abort(), 7000);
+        const res = await fetch('https://lotto.api.rayriffy.com/latest', { signal: controller.signal });
+        clearTimeout(timeoutId);
+
+        if (!res.ok) throw new Error('API Error');
+        const json = await res.json();
+        const resp = json.response;
+
+        if (!resp || !resp.prizes || !resp.runningNumbers) {
+          throw new Error('Unexpected API format');
+        }
+
+        const findPrize = (id) => {
+          const found = resp.prizes.find(p => p.id === id);
+          return found ? found.number : [];
+        };
+        const findRunning = (id) => {
+          const found = resp.runningNumbers.find(r => r.id === id);
+          return found ? found.number : [];
+        };
+
+        currentLotto = {
+          date: resp.date || FALLBACK_LOTTO.date,
+          source: 'Live API',
+          prizes: {
+            first: findPrize('prizeFirst'),
+            adjacent: findPrize('prizeFirstNear'),
+            second: findPrize('prizeSecond'),
+            third: findPrize('prizeThird'),
+            fourth: findPrize('prizeForth'),
+            fifth: findPrize('prizeFifth'),
+            front3: findRunning('runningNumberFrontThree'),
+            back3: findRunning('runningNumberBackThree'),
+            back2: findRunning('runningNumberBackTwo')
+          }
+        };
+
+        if (forceApi) {
+          localStorage.removeItem(STORAGE_KEY);
+          showToast('နောက်ဆုံးရ ပေါက်စဉ်ကို Live Update ဆွဲပြီးပါပြီ!');
+        }
+        badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span><span>Live</span>`;
+      } catch (err) {
+        console.warn('Using fallback lottery data:', err.message);
+        currentLotto = JSON.parse(JSON.stringify(FALLBACK_LOTTO));
+        badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-amber-400"></span><span>Offline</span>`;
+        if (forceApi) {
+          showToast('API ချိတ်ဆက်မရသဖြင့် အရန်ပေါက်စဉ်ကို ပြထားပါသည်');
+        }
+      }
+
+      renderAllData();
+    }
+
+    // =========================================================================
+    // 7. RENDER RESULTS BOARD & DEMO CHIPS
+    // =========================================================================
+    function renderAllData() {
+      const p = currentLotto.prizes;
+
+      // Header & Results Date
+      document.getElementById('headerDrawDate').textContent = `ပေါက်စဉ်ရက်စွဲ: ${currentLotto.date}`;
+      document.getElementById('resultsBoardDate').textContent = currentLotto.date;
+      document.getElementById('dataSourceTag').textContent = currentLotto.source || 'API Data';
+
+      // 1st Prize & Adjacent
+      document.getElementById('resFirstPrize').textContent = p.first[0] || '------';
+      document.getElementById('resAdjacentPrizes').innerHTML = (p.adjacent || [])
+        .map(num => `<span class="px-3 py-1 rounded-xl bg-emerald-950/15">${num}</span>`)
+        .join('');
+
+      // Front 3, Back 3, Back 2
+      document.getElementById('resFront3').innerHTML = (p.front3 || [])
+        .map(n => `<span>${n}</span>`).join('<span class="text-amber-400">•</span>');
+      document.getElementById('resBack3').innerHTML = (p.back3 || [])
+        .map(n => `<span>${n}</span>`).join('<span class="text-amber-400">•</span>');
+      document.getElementById('resBack2').textContent = (p.back2 && p.back2[0]) ? p.back2[0] : '--';
+
+      // Demo Chips in Tab 1
+      const firstNum = p.first[0] || '852491';
+      const back2Num = (p.back2 && p.back2[0]) ? p.back2[0] : '59';
+      const demoBack2Ticket = '1234' + back2Num;
+      const demoLoseTicket = '000000';
+
+      document.getElementById('demoChips').innerHTML = `
+        <button type="button" onclick="fillDemo('${firstNum}')" class="px-2.5 py-1 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-900 text-[11px] font-bold transition">
+          🏆 ပထမဆု (${firstNum})
+        </button>
+        <button type="button" onclick="fillDemo('${demoBack2Ticket}')" class="px-2.5 py-1 rounded-xl bg-emerald-100 hover:bg-emerald-200 text-emerald-900 text-[11px] font-bold transition">
+          ✨ နောက် ၂ လုံး (${demoBack2Ticket})
+        </button>
+        <button type="button" onclick="fillDemo('${demoLoseTicket}')" class="px-2.5 py-1 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-bold transition">
+          😅 မပေါက်စမ်း (${demoLoseTicket})
+        </button>
+      `;
+
+      // Collapsible Accordions for 2nd - 5th Prizes
+      const accordionTiers = [
+        { key: 'second', title: 'ဒုတိယဆု', reward: '၂၀၀,၀၀၀ ဘတ်', nums: p.second || [] },
+        { key: 'third', title: 'တတိယဆု', reward: '၈၀,၀၀၀ ဘတ်', nums: p.third || [] },
+        { key: 'fourth', title: 'စတုတ္ထဆု', reward: '၄၀,၀၀၀ ဘတ်', nums: p.fourth || [] },
+        { key: 'fifth', title: 'ပဉ္စမဆု', reward: '၂၀,၀၀၀ ဘတ်', nums: p.fifth || [] }
+      ];
+
+      document.getElementById('otherPrizesAccordion').innerHTML = accordionTiers.map(tier => `
+        <details class="glass-panel rounded-2xl overflow-hidden group">
+          <summary class="px-4 py-3.5 cursor-pointer flex items-center justify-between list-none select-none">
+            <div>
+              <span class="text-sm font-bold text-white">${tier.title}</span>
+              <span class="ml-2 text-xs text-amber-300 font-semibold">(${tier.reward})</span>
+            </div>
+            <div class="flex items-center gap-2">
+              <span class="text-[11px] text-emerald-200/70">${tier.nums.length} ဆု</span>
+              <span class="text-amber-300 transition-transform group-open:rotate-180">▼</span>
+            </div>
+          </summary>
+          <div class="px-4 pb-4 pt-1 border-t border-white/10 grid grid-cols-3 gap-2 text-center">
+            ${tier.nums.length
+              ? tier.nums.map(n => `<div class="py-1.5 rounded-xl bg-emeraldDeep/70 text-xs font-bold tracking-wider text-amber-100">${n}</div>`).join('')
+              : `<div class="col-span-3 text-xs text-emerald-200/60 py-2">အချက်အလက် မရှိသေးပါ</div>`
+            }
+          </div>
+        </details>
+      `).join('');
+    }
+
+    window.fillDemo = function(num) {
+      const input = document.getElementById('ticketInput');
+      input.value = num;
+      document.getElementById('clearInputBtn').classList.remove('hidden');
+      checkTicket();
+    };
+
+    // =========================================================================
+    // 8. LOTTERY CHECKER LOGIC
+    // =========================================================================
+    function checkTicket() {
+      const input = document.getElementById('ticketInput');
+      const num = input.value.replace(/\D/g, '').trim();
+
+      if (num.length !== 6) {
+        showToast('ထီနံပါတ် ၆ လုံး အပြည့်အစုံ ရိုက်ထည့်ပါ');
+        input.focus();
+        return;
+      }
+
+      const p = currentLotto.prizes;
+      const front3 = num.slice(0, 3);
+      const back3 = num.slice(3, 6);
+      const back2 = num.slice(4, 6);
+
+      const matches = [];
+      if (p.first && p.first.includes(num)) matches.push(PRIZE_AMOUNTS.first);
+      if (p.adjacent && p.adjacent.includes(num)) matches.push(PRIZE_AMOUNTS.adjacent);
+      if (p.second && p.second.includes(num)) matches.push(PRIZE_AMOUNTS.second);
+      if (p.third && p.third.includes(num)) matches.push(PRIZE_AMOUNTS.third);
+      if (p.fourth && p.fourth.includes(num)) matches.push(PRIZE_AMOUNTS.fourth);
+      if (p.fifth && p.fifth.includes(num)) matches.push(PRIZE_AMOUNTS.fifth);
+      if (p.front3 && p.front3.includes(front3)) matches.push(PRIZE_AMOUNTS.front3);
+      if (p.back3 && p.back3.includes(back3)) matches.push(PRIZE_AMOUNTS.back3);
+      if (p.back2 && p.back2.includes(back2)) matches.push(PRIZE_AMOUNTS.back2);
+
+      const isWin = matches.length > 0;
+      const totalReward = matches.reduce((sum, item) => sum + item.reward, 0);
+
+      let messageObj;
+      if (isWin) {
+        messageObj = pickRandomNoRepeat(WIN_MESSAGES, lastWinMsgIdx);
+        lastWinMsgIdx = messageObj.idx;
+        launchConfetti();
+      } else {
+        messageObj = pickRandomNoRepeat(LOSE_MESSAGES, lastLoseMsgIdx);
+        lastLoseMsgIdx = messageObj.idx;
+      }
+
+      lastCheckedResult = {
+        number: num,
+        date: currentLotto.date,
+        isWin,
+        matches,
+        totalReward,
+        message: messageObj.text
+      };
+
+      renderCheckResult(lastCheckedResult);
+      addToHistory(lastCheckedResult);
+    }
+
+    function renderCheckResult(res) {
+      const container = document.getElementById('resultContainer');
+      const card = document.getElementById('resultCard');
+      const badge = document.getElementById('resultBadge');
+      const dateLabel = document.getElementById('resultDateLabel');
+      const numDisplay = document.getElementById('resultNumberDisplay');
+      const breakdown = document.getElementById('prizeBreakdown');
+      const prizeList = document.getElementById('prizeList');
+      const totalDisplay = document.getElementById('totalPrizeDisplay');
+      const msgEl = document.getElementById('resultMessage');
+
+      container.classList.remove('hidden');
+      // Re-trigger pop animation
+      container.classList.remove('animate-pop');
+      void container.offsetWidth;
+      container.classList.add('animate-pop');
+
+      if (res.isWin) {
+        card.className = 'rounded-3xl p-5 shadow-2xl border-2 border-amber-300 bg-gradient-to-br from-emerald-800 via-emerald-900 to-teal-950 text-white relative overflow-hidden';
+        badge.className = 'px-3 py-1 rounded-full text-xs font-extrabold bg-amber-400 text-emerald-950 shadow';
+        badge.textContent = '🎉 ဂုဏ်ယူပါတယ် ထီပေါက်ပါတယ်!';
+        numDisplay.className = 'text-4xl font-extrabold tracking-[0.22em] text-amber-300';
+
+        breakdown.classList.remove('hidden');
+        prizeList.innerHTML = res.matches.map(m => `
+          <div class="flex items-center justify-between text-xs bg-white/10 px-3 py-2 rounded-xl">
+            <span class="font-bold text-amber-200">🏆 ${m.label}</span>
+            <span class="font-extrabold text-white">${formatBaht(m.reward)}</span>
+          </div>
+        `).join('');
+        totalDisplay.textContent = formatBaht(res.totalReward);
+      } else {
+        card.className = 'rounded-3xl p-5 shadow-2xl border-2 border-emerald-500/40 bg-gradient-to-br from-slate-800 via-emerald-950 to-slate-900 text-white relative overflow-hidden';
+        badge.className = 'px-3 py-1 rounded-full text-xs font-extrabold bg-emerald-800 text-emerald-200 border border-emerald-500/40';
+        badge.textContent = '🍀 ဒီတစ်ကြိမ် မပေါက်သေးပါ';
+        numDisplay.className = 'text-4xl font-extrabold tracking-[0.22em] text-white';
+        breakdown.classList.add('hidden');
+      }
+
+      dateLabel.textContent = res.date;
+      numDisplay.textContent = res.number;
+      msgEl.textContent = res.message;
+    }
+
+    function addToHistory(res) {
+      checkHistory.unshift(res);
+      if (checkHistory.length > 8) checkHistory.pop();
+
+      const section = document.getElementById('historySection');
+      const list = document.getElementById('historyList');
+      section.classList.remove('hidden');
+
+      list.innerHTML = checkHistory.map(item => `
+        <div class="flex items-center justify-between px-3.5 py-2.5 rounded-2xl bg-emeraldDeep/70 border border-white/10">
+          <div class="flex items-center gap-2.5">
+            <span class="text-base">${item.isWin ? '🏆' : '🎫'}</span>
+            <span class="font-extrabold tracking-widest text-sm text-white">${item.number}</span>
+          </div>
+          <span class="text-xs font-bold ${item.isWin ? 'text-amber-300' : 'text-emerald-200/70'}">
+            ${item.isWin ? formatBaht(item.totalReward) : 'မပေါက်ပါ'}
+          </span>
+        </div>
+      `).join('');
+    }
+
+    // =========================================================================
+    // 9. CONFETTI BURST ANIMATION (HTML5 Canvas)
+    // =========================================================================
+    function launchConfetti() {
+      const canvas = document.getElementById('confettiCanvas');
+      const ctx = canvas.getContext('2d');
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+
+      const colors = ['#f59e0b', '#fde68a', '#10b981', '#ffffff', '#fbbf24', '#34d399'];
+      const particles = Array.from({ length: 90 }, () => ({
+        x: canvas.width / 2 + (Math.random() - 0.5) * 160,
+        y: canvas.height * 0.35,
+        vx: (Math.random() - 0.5) * 14,
+        vy: Math.random() * -14 - 4,
+        size: Math.random() * 8 + 4,
+        color: colors[Math.floor(Math.random() * colors.length)],
+        rot: Math.random() * 360,
+        vRot: (Math.random() - 0.5) * 12,
+        alpha: 1
+      }));
+
+      let frame = 0;
+      function animate() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        let alive = false;
+        particles.forEach(p => {
+          p.x += p.vx;
+          p.y += p.vy;
+          p.vy += 0.38;
+          p.rot += p.vRot;
+          if (frame > 45) p.alpha -= 0.02;
+          if (p.alpha > 0 && p.y < canvas.height + 20) {
+            alive = true;
+            ctx.save();
+            ctx.globalAlpha = Math.max(0, p.alpha);
+            ctx.translate(p.x, p.y);
+            ctx.rotate((p.rot * Math.PI) / 180);
+            ctx.fillStyle = p.color;
+            ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.6);
+            ctx.restore();
+          }
+        });
+        frame++;
+        if (alive && frame < 130) {
+          requestAnimationFrame(animate);
+        } else {
+          ctx.clearRect(0, 0, canvas.width, canvas.height);
+        }
+      }
+      animate();
+    }
+
+    // =========================================================================
+    // 10. SHAREABLE PNG CARD GENERATOR (HTML5 Canvas)
+    // =========================================================================
+    function wrapCanvasText(ctx, text, x, y, maxWidth, lineHeight) {
+      const words = text.split(' ');
+      let line = '';
+      let currentY = y;
+      for (let i = 0; i < words.length; i++) {
+        const testLine = line + words[i] + ' ';
+        const metrics = ctx.measureText(testLine);
+        if (metrics.width > maxWidth && i > 0) {
+          ctx.fillText(line.trim(), x, currentY);
+          line = words[i] + ' ';
+          currentY += lineHeight;
+        } else {
+          line = testLine;
+        }
+      }
+      ctx.fillText(line.trim(), x, currentY);
+    }
+
+    function drawRoundedRect(ctx, x, y, w, h, r) {
+      ctx.beginPath();
+      ctx.moveTo(x + r, y);
+      ctx.arcTo(x + w, y, x + w, y + h, r);
+      ctx.arcTo(x + w, y + h, x, y + h, r);
+      ctx.arcTo(x, y + h, x, y, r);
+      ctx.arcTo(x, y, x + w, y, r);
+      ctx.closePath();
+    }
+
+    function downloadCanvasPNG(filename) {
+      const canvas = document.getElementById('exportCanvas');
+      const link = document.createElement('a');
+      link.download = filename;
+      link.href = canvas.toDataURL('image/png');
+      link.click();
+      showToast('ပုံအဖြစ် သိမ်းဆည်းပြီးပါပြီ! FB/TikTok မှာ တင်နိုင်ပါပြီ');
+    }
+
+    function exportResultCardPNG() {
+      if (!lastCheckedResult) return;
+      const canvas = document.getElementById('exportCanvas');
+      const ctx = canvas.getContext('2d');
+      const W = canvas.width;
+      const H = canvas.height;
+
+      // Background Gradient
+      const grad = ctx.createLinearGradient(0, 0, W, H);
+      if (lastCheckedResult.isWin) {
+        grad.addColorStop(0, '#065f46');
+        grad.addColorStop(0.5, '#042f2e');
+        grad.addColorStop(1, '#022c22');
+      } else {
+        grad.addColorStop(0, '#1e293b');
+        grad.addColorStop(0.5, '#042f2e');
+        grad.addColorStop(1, '#0f172a');
+      }
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, W, H);
+
+      // Gold Outer Border
+      drawRoundedRect(ctx, 40, 40, W - 80, H - 80, 48);
+      ctx.lineWidth = 6;
+      ctx.strokeStyle = lastCheckedResult.isWin ? '#f59e0b' : '#34d399';
+      ctx.stroke();
+
+      // Header Title
+      ctx.fillStyle = '#fde68a';
+      ctx.font = 'bold 42px "Noto Sans Myanmar", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('ထိုင်းထီတိုက်စက် ရလဒ်', W / 2, 145);
+
+      ctx.fillStyle = '#a7f3d0';
+      ctx.font = '600 28px "Noto Sans Myanmar", sans-serif';
+      ctx.fillText(`ပေါက်စဉ်ရက်စွဲ: ${lastCheckedResult.date}`, W / 2, 200);
+
+      // Status Pill
+      drawRoundedRect(ctx, 180, 250, W - 360, 76, 38);
+      ctx.fillStyle = lastCheckedResult.isWin ? '#f59e0b' : '#065f46';
+      ctx.fill();
+      ctx.fillStyle = lastCheckedResult.isWin ? '#042f2e' : '#a7f3d0';
+      ctx.font = 'bold 32px "Noto Sans Myanmar", sans-serif';
+      ctx.fillText(
+        lastCheckedResult.isWin ? '🎉 ဂုဏ်ယူပါတယ် ထီပေါက်ပါတယ်!' : '🍀 ဒီတစ်ကြိမ် မပေါက်သေးပါ',
+        W / 2,
+        300
+      );
+
+      // Ticket Number Box
+      drawRoundedRect(ctx, 110, 380, W - 220, 200, 36);
+      ctx.fillStyle = 'rgba(0,0,0,0.32)';
+      ctx.fill();
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = 'rgba(253, 230, 138, 0.35)';
+      ctx.stroke();
+
+      ctx.fillStyle = '#cbd5e1';
+      ctx.font = '600 26px "Noto Sans Myanmar", sans-serif';
+      ctx.fillText('စစ်ဆေးသော ထီနံပါတ်', W / 2, 435);
+
+      ctx.fillStyle = lastCheckedResult.isWin ? '#fde047' : '#ffffff';
+      ctx.font = 'bold 92px "Noto Sans Myanmar", sans-serif';
+      ctx.fillText(lastCheckedResult.number.split('').join(' '), W / 2, 535);
+
+      // Prize Amount (If Won)
+      let msgStartY = 670;
+      if (lastCheckedResult.isWin) {
+        ctx.fillStyle = '#fde68a';
+        ctx.font = 'bold 46px "Noto Sans Myanmar", sans-serif';
+        ctx.fillText(`စုစုပေါင်း ဆုငွေ: ${formatBaht(lastCheckedResult.totalReward)}`, W / 2, 665);
+        msgStartY = 740;
+      }
+
+      // Message Box
+      drawRoundedRect(ctx, 90, msgStartY, W - 180, 280, 32);
+      ctx.fillStyle = 'rgba(255,255,255,0.08)';
+      ctx.fill();
+
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '600 32px "Noto Sans Myanmar", sans-serif';
+      wrapCanvasText(ctx, lastCheckedResult.message, W / 2, msgStartY + 85, W - 260, 52);
+
+      // Footer
+      ctx.fillStyle = 'rgba(167, 243, 208, 0.7)';
+      ctx.font = '500 22px "Noto Sans Myanmar", sans-serif';
+      ctx.fillText('တရားဝင် ထိုင်းအစိုးရထီ ပေါက်စဉ်စစ်ဆေးရန်နှင့် ဖျော်ဖြေရေးအတွက်သာ', W / 2, H - 85);
+
+      downloadCanvasPNG(`thai-lotto-${lastCheckedResult.number}.png`);
+    }
+
+    function exportLuckyCardPNG() {
+      if (!lastLuckyResult) return;
+      const canvas = document.getElementById('exportCanvas');
+      const ctx = canvas.getContext('2d');
+      const W = canvas.width;
+      const H = canvas.height;
+
+      const grad = ctx.createLinearGradient(0, 0, W, H);
+      grad.addColorStop(0, '#064e3b');
+      grad.addColorStop(0.5, '#022c22');
+      grad.addColorStop(1, '#0f172a');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, W, H);
+
+      drawRoundedRect(ctx, 40, 40, W - 80, H - 80, 48);
+      ctx.lineWidth = 6;
+      ctx.strokeStyle = '#f59e0b';
+      ctx.stroke();
+
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#fde047';
+      ctx.font = 'bold 46px "Noto Sans Myanmar", sans-serif';
+      ctx.fillText('🍀 ဒီတစ်ပတ် Lucky Number', W / 2, 150);
+
+      ctx.fillStyle = '#a7f3d0';
+      ctx.font = '600 30px "Noto Sans Myanmar", sans-serif';
+      ctx.fillText(lastLuckyResult.owner, W / 2, 215);
+
+      // 6 Digit Box
+      drawRoundedRect(ctx, 100, 280, W - 200, 220, 36);
+      ctx.fillStyle = 'rgba(0,0,0,0.35)';
+      ctx.fill();
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = 'rgba(245, 158, 11, 0.5)';
+      ctx.stroke();
+
+      ctx.fillStyle = '#fde68a';
+      ctx.font = '600 28px "Noto Sans Myanmar", sans-serif';
+      ctx.fillText('၆ လုံးတွဲ ကံကောင်းဂဏန်း', W / 2, 340);
+
+      ctx.fillStyle = '#fbbf24';
+      ctx.font = 'bold 90px "Noto Sans Myanmar", sans-serif';
+      ctx.fillText(lastLuckyResult.num6.split('').join(' '), W / 2, 445);
+
+      // 3 Digit & 2 Digit Boxes
+      drawRoundedRect(ctx, 100, 540, 330, 170, 30);
+      ctx.fillStyle = 'rgba(6, 95, 70, 0.55)';
+      ctx.fill();
+      ctx.fillStyle = '#a7f3d0';
+      ctx.font = '600 26px "Noto Sans Myanmar", sans-serif';
+      ctx.fillText('၃ လုံးတွဲ', 265, 595);
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 64px "Noto Sans Myanmar", sans-serif';
+      ctx.fillText(lastLuckyResult.num3, 265, 675);
+
+      drawRoundedRect(ctx, 470, 540, 330, 170, 30);
+      ctx.fillStyle = 'rgba(6, 95, 70, 0.55)';
+      ctx.fill();
+      ctx.fillStyle = '#a7f3d0';
+      ctx.font = '600 26px "Noto Sans Myanmar", sans-serif';
+      ctx.fillText('၂ လုံးတွဲ', 635, 595);
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 64px "Noto Sans Myanmar", sans-serif';
+      ctx.fillText(lastLuckyResult.num2, 635, 675);
+
+      // Tip Box
+      drawRoundedRect(ctx, 100, 760, W - 200, 240, 32);
+      ctx.fillStyle = 'rgba(245, 158, 11, 0.14)';
+      ctx.fill();
+      ctx.fillStyle = '#fde047';
+      ctx.font = 'bold 30px "Noto Sans Myanmar", sans-serif';
+      ctx.fillText(`ကံကောင်းစေမည့်အရောင်: ${lastLuckyResult.tip.color}`, W / 2, 830);
+
+      ctx.fillStyle = '#ecfdf5';
+      ctx.font = '600 28px "Noto Sans Myanmar", sans-serif';
+      wrapCanvasText(ctx, lastLuckyResult.tip.motto, W / 2, 900, W - 260, 46);
+
+      ctx.fillStyle = 'rgba(167, 243, 208, 0.7)';
+      ctx.font = '500 22px "Noto Sans Myanmar", sans-serif';
+      ctx.fillText('ဖျော်ဖြေရေးနှင့် ကံစမ်းရန်အတွက်သာ ဖြစ်ပါသည်', W / 2, H - 85);
+
+      downloadCanvasPNG(`lucky-number-${lastLuckyResult.num6}.png`);
+    }
+
+    // =========================================================================
+    // 11. COPY TEXT HELPER (iframe-safe document.execCommand)
+    // =========================================================================
+    function copyResultText() {
+      if (!lastCheckedResult) return;
+      const r = lastCheckedResult;
+      const text = r.isWin
+        ? `🎉 ထိုင်းထီပေါက်စဉ် ရလဒ် (${r.date})\n🎫 ဂဏန်း: ${r.number}\n🏆 ဆုငွေ: ${formatBaht(r.totalReward)}\n💬 ${r.message}`
+        : `🍀 ထိုင်းထီပေါက်စဉ် ရလဒ် (${r.date})\n🎫 ဂဏန်း: ${r.number}\n💬 ${r.message}`;
+
+      const textarea = document.createElement('textarea');
+      textarea.value = text;
+      textarea.style.position = 'fixed';
+      textarea.style.opacity = '0';
+      document.body.appendChild(textarea);
+      textarea.select();
+      try {
+        document.execCommand('copy');
+        showToast('စာသားကူးယူပြီးပါပြီ!');
+      } catch (e) {
+        showToast('စာသားကူးယူ၍ မရပါ');
+      }
+      document.body.removeChild(textarea);
+    }
+
+    // =========================================================================
+    // 12. LUCKY NUMBER SLOT ANIMATION & NEXT DRAW COUNTDOWN (UTC+7)
+    // =========================================================================
+    function getNextThaiDrawDate() {
+      // Current time in Bangkok (UTC+7)
+      const now = new Date();
+      const utcMs = now.getTime() + now.getTimezoneOffset() * 60000;
+      const bkkNow = new Date(utcMs + 7 * 3600000);
+
+      const year = bkkNow.getFullYear();
+      const month = bkkNow.getMonth();
+      const day = bkkNow.getDate();
+      const hour = bkkNow.getHours();
+
+      let targetYear = year;
+      let targetMonth = month;
+      let targetDay = 1;
+
+      if (day < 1 || (day === 1 && hour < 16)) {
+        targetDay = 1;
+      } else if (day < 16 || (day === 16 && hour < 16)) {
+        targetDay = 16;
+      } else {
+        targetMonth += 1;
+        if (targetMonth > 11) {
+          targetMonth = 0;
+          targetYear += 1;
+        }
+        targetDay = 1;
+      }
+
+      // Return UTC timestamp corresponding to targetDate 16:00 UTC+7
+      const targetUtcMs = Date.UTC(targetYear, targetMonth, targetDay, 16 - 7, 0, 0);
+      const myMonths = ['ဇန်နဝါရီ', 'ဖေဖော်ဝါရီ', 'မတ်', 'ဧပြီ', 'မေ', 'ဇွန်', 'ဇူလိုင်', 'ဩဂုတ်', 'စက်တင်ဘာ', 'အောက်တိုဘာ', 'နိုဝင်ဘာ', 'ဒီဇင်ဘာ'];
+      const label = `${targetDay} ${myMonths[targetMonth]} ${targetYear} (ညနေ ၄:၀၀ နာရီ)`;
+
+      return { targetUtcMs, label };
+    }
+
+    function updateCountdown() {
+      const { targetUtcMs, label } = getNextThaiDrawDate();
+      document.getElementById('nextDrawDateLabel').textContent = label;
+
+      const diff = Math.max(0, targetUtcMs - Date.now());
+      const days = Math.floor(diff / (1000 * 60 * 60 * 24));
+      const hours = Math.floor((diff / (1000 * 60 * 60)) % 24);
+      const mins = Math.floor((diff / (1000 * 60)) % 60);
+      const secs = Math.floor((diff / 1000) % 60);
+
+      document.getElementById('cdDays').textContent = String(days).padStart(2, '0');
+      document.getElementById('cdHours').textContent = String(hours).padStart(2, '0');
+      document.getElementById('cdMins').textContent = String(mins).padStart(2, '0');
+      document.getElementById('cdSecs').textContent = String(secs).padStart(2, '0');
+    }
+
+    function generateLuckyNumber() {
+      const name = document.getElementById('luckyNameInput').value.trim();
+      const birthDay = document.getElementById('birthDaySelect').value;
+      const card = document.getElementById('luckyResultCard');
+      const el6 = document.getElementById('lucky6Display');
+      const el3 = document.getElementById('lucky3Display');
+      const el2 = document.getElementById('lucky2Display');
+
+      card.classList.remove('hidden');
+
+      const ownerText = name
+        ? `${name} (${DAY_LABELS[birthDay]})`
+        : DAY_LABELS[birthDay];
+      document.getElementById('luckyOwnerLabel').textContent = ownerText;
+
+      // Slot-machine rolling animation
+      let ticks = 0;
+      const maxTicks = 18;
+      const rollInterval = setInterval(() => {
+        el6.textContent = String(Math.floor(Math.random() * 1000000)).padStart(6, '0');
+        el3.textContent = String(Math.floor(Math.random() * 1000)).padStart(3, '0');
+        el2.textContent = String(Math.floor(Math.random() * 100)).padStart(2, '0');
+        ticks++;
+        if (ticks >= maxTicks) {
+          clearInterval(rollInterval);
+          const final6 = String(Math.floor(Math.random() * 1000000)).padStart(6, '0');
+          const final3 = final6.slice(3, 6);
+          const final2 = final6.slice(4, 6);
+          const tip = LUCKY_TIPS[Math.floor(Math.random() * LUCKY_TIPS.length)];
+
+          el6.textContent = final6;
+          el3.textContent = final3;
+          el2.textContent = final2;
+          document.getElementById('luckyColorTip').textContent = `ကံကောင်းစေမည့်အရောင်: ${tip.color}`;
+          document.getElementById('luckyMottoTip').textContent = tip.motto;
+
+          lastLuckyResult = {
+            owner: ownerText,
+            num6: final6,
+            num3: final3,
+            num2: final2,
+            tip
+          };
+        }
+      }, 55);
+    }
+
+    // =========================================================================
+    // 13. NAVIGATION & MODAL EVENT LISTENERS
+    // =========================================================================
+    document.querySelectorAll('.nav-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const target = btn.dataset.tab;
+        ['check', 'results', 'lucky'].forEach(t => {
+          document.getElementById(`tab-${t}`).classList.toggle('hidden', t !== target);
+        });
+        document.querySelectorAll('.nav-btn').forEach(b => {
+          const active = b.dataset.tab === target;
+          b.className = active
+            ? 'nav-btn flex flex-col items-center justify-center py-2 rounded-2xl text-amber-300 bg-amber-400/15 font-bold transition-all'
+            : 'nav-btn flex flex-col items-center justify-center py-2 rounded-2xl text-emerald-200/70 hover:text-white font-semibold transition-all';
+        });
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      });
+    });
+
+    // Ticket Input Handlers
+    const ticketInput = document.getElementById('ticketInput');
+    const clearInputBtn = document.getElementById('clearInputBtn');
+    ticketInput.addEventListener('input', (e) => {
+      e.target.value = e.target.value.replace(/\D/g, '').slice(0, 6);
+      clearInputBtn.classList.toggle('hidden', e.target.value.length === 0);
+    });
+    ticketInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') checkTicket();
+    });
+    clearInputBtn.addEventListener('click', () => {
+      ticketInput.value = '';
+      clearInputBtn.classList.add('hidden');
+      ticketInput.focus();
+    });
+
+    document.getElementById('checkTicketBtn').addEventListener('click', checkTicket);
+    document.getElementById('saveResultCardBtn').addEventListener('click', exportResultCardPNG);
+    document.getElementById('copyResultTextBtn').addEventListener('click', copyResultText);
+    document.getElementById('clearHistoryBtn').addEventListener('click', () => {
+      checkHistory = [];
+      document.getElementById('historySection').classList.add('hidden');
+    });
+
+    // Results Tab Buttons
+    document.getElementById('refreshApiBtn').addEventListener('click', () => loadLotteryData(true));
+    document.getElementById('openAdminModalBtn').addEventListener('click', () => {
+      const p = currentLotto.prizes;
+      document.getElementById('editDate').value = currentLotto.date || '';
+      document.getElementById('editFirst').value = (p.first && p.first[0]) || '';
+      document.getElementById('editFront3').value = (p.front3 || []).join(', ');
+      document.getElementById('editBack3').value = (p.back3 || []).join(', ');
+      document.getElementById('editBack2').value = (p.back2 && p.back2[0]) || '';
+      document.getElementById('editAdjacent').value = (p.adjacent || []).join(', ');
+      document.getElementById('adminModal').classList.remove('hidden');
+    });
+
+    document.getElementById('closeAdminModalBtn').addEventListener('click', () => {
+      document.getElementById('adminModal').classList.add('hidden');
+    });
+
+    document.getElementById('adminForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const date = document.getElementById('editDate').value.trim();
+      const first = document.getElementById('editFirst').value.replace(/\D/g, '').slice(0, 6);
+      const front3 = document.getElementById('editFront3').value.split(',').map(s => s.replace(/\D/g, '').trim()).filter(Boolean);
+      const back3 = document.getElementById('editBack3').value.split(',').map(s => s.replace(/\D/g, '').trim()).filter(Boolean);
+      const back2 = document.getElementById('editBack2').value.replace(/\D/g, '').slice(0, 2);
+      const adjRaw = document.getElementById('editAdjacent').value.split(',').map(s => s.replace(/\D/g, '').trim()).filter(Boolean);
+
+      if (first.length !== 6) {
+        showToast('ပထမဆု ၆ လုံး အပြည့်ထည့်ပါ');
+        return;
+      }
+
+      currentLotto = {
+        ...currentLotto,
+        date: date || currentLotto.date,
+        source: 'Manual Update',
+        prizes: {
+          ...currentLotto.prizes,
+          first: [first],
+          adjacent: adjRaw.length ? adjRaw : computeAdjacent(first),
+          front3,
+          back3,
+          back2: back2 ? [back2] : []
+        }
+      };
+
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(currentLotto));
+      } catch (err) {
+        console.warn('localStorage save error:', err);
+      }
+
+      renderAllData();
+      document.getElementById('apiStatusBadge').innerHTML = `<span class="w-2 h-2 rounded-full bg-amber-400"></span><span>Manual</span>`;
+      document.getElementById('adminModal').classList.add('hidden');
+      showToast('ပေါက်စဉ်အသစ် သိမ်းဆည်းပြီးပါပြီ!');
+    });
+
+    document.getElementById('resetToApiBtn').addEventListener('click', () => {
+      document.getElementById('adminModal').classList.add('hidden');
+      loadLotteryData(true);
+    });
+
+    // Lucky Number Buttons
+    document.getElementById('generateLuckyBtn').addEventListener('click', generateLuckyNumber);
+    document.getElementById('saveLuckyCardBtn').addEventListener('click', exportLuckyCardPNG);
+
+    // =========================================================================
+    // 14. INITIALIZE APP
+    // =========================================================================
+    window.addEventListener('DOMContentLoaded', () => {
+      loadLotteryData(false);
+      updateCountdown();
+      setInterval(updateCountdown, 1000);
+    });
+  </script>
+</body>
+</html>
